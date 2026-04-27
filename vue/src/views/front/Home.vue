@@ -2,6 +2,8 @@
 import {onMounted, ref} from 'vue'
 import request from '@/utils/request.js'
 import {useRouter} from 'vue-router'
+import fallbackImage from '@/assets/404.svg'
+import {serverHost} from '../../../config/config.default.js'
 
 const router = useRouter()
 
@@ -57,6 +59,22 @@ const categoryColors = [
 const getProvince = (place) => {
   if (!place) return ''
   return place.split('/')[0]
+}
+
+const handleImgError = (event) => {
+  event.target.src = fallbackImage
+}
+
+const normalizeImageUrl = (rawUrl) => {
+  if (!rawUrl) return fallbackImage
+  if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) return rawUrl
+  if (rawUrl.startsWith('/web/download/')) return `${serverHost}${rawUrl}`
+  if (rawUrl.includes('files/supplement-campus-system/')) {
+    const fileName = rawUrl.split('/').pop()
+    return `${serverHost}/web/download/${fileName}`
+  }
+  if (rawUrl.startsWith('supplement_')) return `${serverHost}/web/download/${rawUrl}`
+  return rawUrl
 }
 
 
@@ -143,7 +161,7 @@ onMounted(() => {
                   <h3 class="category-title">{{ type.name }}</h3>
                   <p class="category-desc">{{ type.info }}</p>
                   <div class="category-image">
-                    <img v-if="type.img" :src="type.img" :alt="type.name"/>
+                    <img v-if="type.img" :src="normalizeImageUrl(type.img)" :alt="type.name" @error="handleImgError"/>
                   </div>
                 </div>
                 <div class="category-goods">
@@ -154,7 +172,7 @@ onMounted(() => {
                       @click="router.push('/front/goodsDetail?id=' + item.id)"
                   >
                     <div class="goods-mini-image">
-                      <img :src="item.img" :alt="item.name"/>
+                      <img :src="normalizeImageUrl(item.img)" :alt="item.name" @error="handleImgError"/>
                     </div>
                     <div class="goods-mini-price">¥{{ item.price }}</div>
                   </div>
@@ -189,7 +207,7 @@ onMounted(() => {
             >
               <div @click="router.push('/front/goodsDetail?id=' + item.id)">
                 <div class="goods-image">
-                  <img :src="item.img" :alt="item.name"/>
+                  <img :src="normalizeImageUrl(item.img)" :alt="item.name" @error="handleImgError"/>
                 </div>
                 <div class="goods-info">
                   <h3 class="goods-name">
