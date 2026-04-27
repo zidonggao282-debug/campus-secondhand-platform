@@ -1,7 +1,9 @@
 <script setup>
-import {ref, onMounted} from 'vue'
+import {ref, onMounted, watch} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import request from '@/utils/request.js'
+import fallbackImage from '@/assets/404.svg'
+import {serverHost} from '../../../config/config.default.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -60,6 +62,22 @@ const getProvince = (place) => {
   return place.split('/')[0]
 }
 
+const handleImgError = (event) => {
+  event.target.src = fallbackImage
+}
+
+const normalizeImageUrl = (rawUrl) => {
+  if (!rawUrl) return fallbackImage
+  if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) return rawUrl
+  if (rawUrl.startsWith('/web/download/')) return `${serverHost}${rawUrl}`
+  if (rawUrl.includes('files/supplement-campus-system/')) {
+    const fileName = rawUrl.split('/').pop()
+    return `${serverHost}/web/download/${fileName}`
+  }
+  if (rawUrl.startsWith('supplement_')) return `${serverHost}/web/download/${rawUrl}`
+  return rawUrl
+}
+
 
 const handleTypeChange = (id) => {
   typeId.value = id
@@ -80,6 +98,16 @@ onMounted(() => {
   loadType()
   loadUser()
 })
+
+watch(
+    () => route.query,
+    (query) => {
+      typeId.value = query.typeId ? Number(query.typeId) : 0
+      keyword.value = query.keyword || ''
+      pageNum.value = 1
+      load()
+    }
+)
 
 </script>
 
@@ -140,7 +168,7 @@ onMounted(() => {
           class="good-card"
           @click="router.push('/front/goodsDetail?id=' + good.id)">
         <div class="good-image-wrapper">
-          <img :src="good.img" class="good-image" :alt="good.name">
+          <img :src="normalizeImageUrl(good.img)" class="good-image" :alt="good.name" @error="handleImgError">
         </div>
         <div class="good-content">
           <h3 class="good-title">

@@ -148,5 +148,16 @@ public class GoodsController {
         return Result.success(goodsService.page(new Page<>(pageNum, pageSize), queryWrapper));
     }
 
-}
+    /**
+     * 兼容补充项目中的前台分页接口命名，避免旧调用路径 404
+     */
+    @GetMapping("/selectFrontPage")
+    public Result selectFrontPage(@RequestParam(defaultValue = "") String keyword,
+                                  @RequestParam(defaultValue = "0") Integer typeId,
+                                  @RequestParam(defaultValue = "all") String sortBy,
+                                  @RequestParam(defaultValue = "1") Integer pageNum,
+                                  @RequestParam(defaultValue = "10") Integer pageSize) {
+        return findFrontPage(keyword, typeId, sortBy, pageNum, pageSize);
+    }
 
+}
