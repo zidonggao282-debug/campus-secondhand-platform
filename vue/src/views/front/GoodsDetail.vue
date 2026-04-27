@@ -4,6 +4,8 @@ import {Camera, Star, Clock, Guide, Ticket, LocationInformation, ArrowLeft, Star
 import request from '@/utils/request.js'
 import {useRoute, useRouter} from 'vue-router'
 import {ElMessage} from 'element-plus'
+import fallbackImage from '@/assets/404.svg'
+import {serverHost} from '../../../config/config.default.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -13,7 +15,13 @@ const id = route.query.id
 const load = () => {
   request.get("/goods/" + id).then(res => {
     goods.value = res.data
-    goods.value.imgList = goods.value.img + ',' + goods.value.imgList
+    const imageParts = [goods.value.img, goods.value.imgList]
+        .filter(Boolean)
+        .join(',')
+        .split(',')
+        .map(item => item.trim())
+        .filter(Boolean)
+    goods.value.imgList = imageParts.join(',')
   })
 }
 
@@ -27,6 +35,22 @@ const getImageList = (imgString) => {
   if (!imgString) return [];
   return imgString.split(',');
 };
+
+const handleImgError = (event) => {
+  event.target.src = fallbackImage
+}
+
+const normalizeImageUrl = (rawUrl) => {
+  if (!rawUrl) return fallbackImage
+  if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) return rawUrl
+  if (rawUrl.startsWith('/web/download/')) return `${serverHost}${rawUrl}`
+  if (rawUrl.includes('files/supplement-campus-system/')) {
+    const fileName = rawUrl.split('/').pop()
+    return `${serverHost}/web/download/${fileName}`
+  }
+  if (rawUrl.startsWith('supplement_')) return `${serverHost}/web/download/${rawUrl}`
+  return rawUrl
+}
 
 const users = ref([]);
 const loadUser = () => {
@@ -95,11 +119,15 @@ onMounted(() => {
                class="thumbnail"
                :class="{ active: currentRoomImg === img }"
                @click="changeImg(img)">
-            <img :src="img" :alt="`Thumbnail ${index + 1}`" width="80" height="80">
+            <img :src="normalizeImageUrl(img)" :alt="`Thumbnail ${index + 1}`" width="80" height="80" @error="handleImgError">
           </div>
         </div>
         <div class="main-image">
-          <el-image :src="goods.img"/>
+          <el-image :src="normalizeImageUrl(goods.img)" fit="contain">
+            <template #error>
+              <img :src="fallbackImage" alt="图片加载失败" class="fallback-image">
+            </template>
+          </el-image>
           <!-- 已售出标签 -->
         </div>
       </div>
@@ -280,6 +308,12 @@ onMounted(() => {
 .main-image img {
   max-width: 100%;
   max-height: 100%;
+  object-fit: contain;
+}
+
+.fallback-image {
+  width: 60%;
+  max-height: 320px;
   object-fit: contain;
 }
 
